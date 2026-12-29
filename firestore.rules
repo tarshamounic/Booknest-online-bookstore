@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isNonNegativeNumber(val, maxVal) {
+      return (val is int || val is float) && val >= 0 && val <= maxVal;
+    }
+
+    // ---- Entity Validation Blueprints ----
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'fullName', 'email', 'phone', 'addressLine',
+          'city', 'postalCode', 'country', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'fullName', 'email', 'phone', 'addressLine',
+          'city', 'postalCode', 'country', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidString(data.fullName, 1, 100)
+        && isValidString(data.email, 3, 160)
+        && isValidString(data.phone, 0, 32)
+        && isValidString(data.addressLine, 0, 200)
+        && isValidString(data.city, 0, 80)
+        && isValidString(data.postalCode, 0, 24)
+        && isValidString(data.country, 0, 80)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCartItem(data, userId, bookId) {
+      return data.keys().hasAll([
+          'userId', 'bookId', 'title', 'author', 'category',
+          'unitPrice', 'quantity', 'coverImage', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId', 'bookId', 'title', 'author', 'category',
+          'unitPrice', 'quantity', 'coverImage', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.userId)
+        && data.userId == userId
+        && data.userId == request.auth.uid
+        && isValidId(data.bookId)
+        && data.bookId == bookId
+        && data.bookId.size() <= 64
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.author, 1, 100)
+        && isValidString(data.category, 1, 60)
+        && isNonNegativeNumber(data.unitPrice, 50000)
+        && data.unitPrice > 0
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 25
+        && isValidString(data.coverImage, 0, 240)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderStatus(status) {
+      return status in ['PLACED', 'PREPARING', 'SHIPPED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
+    }
+
+    function isValidPaymentMethod(method) {
+      return method in ['CASH_ON_DELIVERY', 'CARD_DEMO'];
+    }
+
+    function isValidNextOrderStatus(currentStatus, nextStatus) {
+      return (currentStatus == 'PLACED' && nextStatus == 'PREPARING')
+        || (currentStatus == 'PREPARING' && nextStatus == 'SHIPPED')
+        || (currentStatus == 'SHIPPED' && nextStatus == 'OUT_FOR_DELIVERY')
+        || (currentStatus == 'OUT_FOR_DELIVERY' && nextStatus == 'DELIVERED');
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'orderNumber', 'userId', 'status', 'paymentMethod',
+          'recipientName', 'phone', 'addressLine', 'city',
+          'postalCode', 'country', 'deliveryNotes',
+          'subtotal', 'shippingFee', 'taxAmount', 'totalAmount',
+          'itemCount', 'trackingCode', 'estimatedDelivery',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'orderNumber', 'userId', 'status', 'paymentMethod',
+          'recipientName', 'phone', 'addressLine', 'city',
+          'postalCode', 'country', 'deliveryNotes',
+          'subtotal', 'shippingFee', 'taxAmount', 'totalAmount',
+          'itemCount', 'trackingCode', 'estimatedDelivery',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.orderNumber)
+        && data.orderNumber.size() >= 4
+        && data.orderNumber.size() <= 32
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidOrderStatus(data.status)
+        && isValidPaymentMethod(data.paymentMethod)
+        && isValidString(data.recipientName, 1, 100)
+        && isValidString(data.phone, 5, 32)
+        && isValidString(data.addressLine, 3, 200)
+        && isValidString(data.city, 1, 80)
+        && isValidString(data.postalCode, 2, 24)
+        && isValidString(data.country, 2, 80)
+        && isValidString(data.deliveryNotes, 0, 300)
+        && isNonNegativeNumber(data.subtotal, 1500000)
+        && data.subtotal > 0
+        && isNonNegativeNumber(data.shippingFee, 2000)
+        && isNonNegativeNumber(data.taxAmount, 500000)
+        && isNonNegativeNumber(data.totalAmount, 2500000)
+        && data.totalAmount > 0
+        && data.itemCount is int
+        && data.itemCount >= 1
+        && data.itemCount <= 100
+        && isValidId(data.trackingCode)
+        && data.trackingCode.size() >= 4
+        && data.trackingCode.size() <= 40
+        && isValidString(data.estimatedDelivery, 4, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrderItem(data, orderId) {
+      return data.keys().hasAll([
+          'orderId', 'userId', 'bookId', 'title',
+          'author', 'category', 'unitPrice', 'quantity', 'lineTotal'
+        ])
+        && data.keys().hasOnly([
+          'orderId', 'userId', 'bookId', 'title',
+          'author', 'category', 'unitPrice', 'quantity', 'lineTotal'
+        ])
+        && isValidId(data.orderId)
+        && data.orderId == orderId
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && isValidId(data.bookId)
+        && data.bookId.size() <= 64
+        && isValidString(data.title, 1, 140)
+        && isValidString(data.author, 1, 100)
+        && isValidString(data.category, 1, 60)
+        && isNonNegativeNumber(data.unitPrice, 50000)
+        && data.unitPrice > 0
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 25
+        && isNonNegativeNumber(data.lineTotal, 1500000)
+        && data.lineTotal > 0;
+    }
+
+    // ---- /users/{userId} (Strict PII Isolation, Owner Only) ----
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'addressLine', 'city', 'postalCode', 'country', 'updatedAt'
+        ])
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // ---- /carts/{userId}/items/{bookId} ----
+    match /carts/{userId}/items/{bookId} {
+      allow get: if isValidId(userId) && isValidId(bookId) && isOwner(userId);
+      allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(bookId)
+        && isOwner(userId)
+        && isValidCartItem(incoming(), userId, bookId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && isValidId(bookId)
+        && isOwner(userId)
+        && isValidCartItem(incoming(), userId, bookId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['quantity', 'updatedAt'])
+        && incoming().userId == existing().userId
+        && incoming().bookId == existing().bookId
+        && incoming().unitPrice == existing().unitPrice
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(userId) && isValidId(bookId) && isOwner(userId);
+    }
+
+    // ---- /orders/{orderId} ----
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().status == 'PLACED'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && existing().userId == request.auth.uid
+        && existing().status != 'DELIVERED'
+        && isValidNextOrderStatus(existing().status, incoming().status)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().userId == existing().userId
+        && incoming().orderNumber == existing().orderNumber
+        && incoming().totalAmount == existing().totalAmount
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+
+      // ---- /orders/{orderId}/items/{itemId} ----
+      match /items/{itemId} {
+        allow get: if isValidId(orderId)
+          && isValidId(itemId)
+          && isSignedIn()
+          && existing().userId == request.auth.uid
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid;
+        allow list: if isSignedIn()
+          && resource.data.userId == request.auth.uid
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid;
+        allow create: if isVerifiedUser()
+          && isValidId(orderId)
+          && isValidId(itemId)
+          && isValidOrderItem(incoming(), orderId)
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.userId == request.auth.uid;
+        allow update, delete: if false;
+      }
+    }
+  }
+}

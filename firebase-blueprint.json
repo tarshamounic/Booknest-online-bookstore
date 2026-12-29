@@ -1,0 +1,344 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Customer account profile and default delivery address stored privately for the signed-in customer.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Authentication user UID matching the document ID."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Customer full display name."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Customer email address."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional contact phone number for deliveries."
+        },
+        "addressLine": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Default street delivery address."
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Default city."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Default postal or ZIP code."
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Default delivery country."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "fullName", "email", "phone", "addressLine", "city", "postalCode", "country", "createdAt", "updatedAt"]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Individual book item stored inside a customer's shopping cart subcollection.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning customer UID."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Catalog book identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Book title snapshot."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Book author snapshot."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Category label snapshot."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit price in INR (₹)."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Quantity requested between 1 and 25."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Optional cover image asset path."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when added to cart."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when quantity was updated."
+        }
+      },
+      "required": ["userId", "bookId", "title", "author", "category", "unitPrice", "quantity", "coverImage", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with delivery details, calculated totals, and tracking status.",
+      "type": "object",
+      "properties": {
+        "orderNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Human-readable order number (e.g., BN-2026-1042)."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Customer UID who placed the order."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PLACED", "PREPARING", "SHIPPED", "OUT_FOR_DELIVERY", "DELIVERED"],
+          "description": "Order fulfillment status."
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["CASH_ON_DELIVERY", "CARD_DEMO"],
+          "description": "Customer selected payment method."
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Recipient full name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 32,
+          "description": "Delivery contact phone."
+        },
+        "addressLine": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200,
+          "description": "Street delivery address."
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Delivery city."
+        },
+        "postalCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24,
+          "description": "Delivery postal code."
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Delivery country."
+        },
+        "deliveryNotes": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional courier instructions."
+        },
+        "subtotal": {
+          "type": "number",
+          "description": "Sum of line item totals."
+        },
+        "shippingFee": {
+          "type": "number",
+          "description": "Shipping charge in INR (0 when subtotal >= 999)."
+        },
+        "taxAmount": {
+          "type": "number",
+          "description": "Estimated tax amount."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Grand total charged for the order."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total number of books ordered."
+        },
+        "trackingCode": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Simulated tracking reference number."
+        },
+        "estimatedDelivery": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40,
+          "description": "Estimated delivery window label."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was last updated."
+        }
+      },
+      "required": [
+        "orderNumber",
+        "userId",
+        "status",
+        "paymentMethod",
+        "recipientName",
+        "phone",
+        "addressLine",
+        "city",
+        "postalCode",
+        "country",
+        "deliveryNotes",
+        "subtotal",
+        "shippingFee",
+        "taxAmount",
+        "totalAmount",
+        "itemCount",
+        "trackingCode",
+        "estimatedDelivery",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderItem": {
+      "title": "OrderItem",
+      "description": "Immutable line item belonging to a placed order.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent order document ID."
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owning customer UID matching parent order."
+        },
+        "bookId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Ordered catalog book identifier."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140,
+          "description": "Book title at time of purchase."
+        },
+        "author": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Book author at time of purchase."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Book category at time of purchase."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Unit price at time of purchase."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Quantity purchased."
+        },
+        "lineTotal": {
+          "type": "number",
+          "description": "Calculated unitPrice * quantity."
+        }
+      },
+      "required": ["orderId", "userId", "bookId", "title", "author", "category", "unitPrice", "quantity", "lineTotal"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private customer profile containing PII and default delivery address, readable and writable only by the owner."
+    },
+    "/carts/{userId}/items/{bookId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Customer-scoped shopping cart items subcollection."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer order headers with delivery details, totals, and fulfillment status."
+    },
+    "/orders/{orderId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/OrderItem" },
+      "description": "Immutable line items belonging to an order, protected by parent order ownership."
+    }
+  }
+}

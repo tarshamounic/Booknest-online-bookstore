@@ -1,0 +1,6 @@
+{
+  "name": "BookNest Online Bookstore",
+  "description": "A serene customer-only online bookstore with browsing, search, category filters, shopping cart, checkout, order tracking, profile management, and a step-by-step Java Spring Boot + MySQL blueprint.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
